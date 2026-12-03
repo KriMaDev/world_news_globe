@@ -14,7 +14,7 @@ from globe_pipeline import run as run_module
 from globe_pipeline.cluster import cluster, headline_words, similarity
 from globe_pipeline.models import Event, Geo, Source
 from globe_pipeline.outlets import OUTLETS, outlet_slug
-from globe_pipeline.output import load_previous, within_window, write
+from globe_pipeline.output import load_previous, order, within_window, write
 from globe_pipeline.severity import Severity
 
 REPO = Path(__file__).resolve().parents[2]
@@ -387,3 +387,29 @@ def test_data_feeds_keep_their_older_events_and_take_fresh_copies(now) -> None:
         ("q-1", "Test quake revised"),
         ("q-old", "Earlier test quake"),
     ]
+
+
+def test_most_severe_first_then_most_people_counted(now) -> None:
+    # Owner, 3 Dec 2026: 1,000 deaths 6 hours ago are more severe than 999 deaths an hour ago.
+    older = replace(news("old", "a", "dw", now, 360, severity=Severity.CRITICAL), impact=1000.0)
+    newer = replace(news("new", "b", "dw", now, 60, severity=Severity.CRITICAL), impact=999.0)
+    uncounted = news("none", "c", "dw", now, 0, severity=Severity.CRITICAL)
+    high = replace(news("high", "d", "dw", now, 0, severity=Severity.HIGH), impact=50.0)
+    assert [e.id for e in order([high, uncounted, newer, older])] == ["old", "new", "none", "high"]
+
+
+def test_impact_survives_json_and_grouping(now) -> None:
+    a = replace(news("a", "Yemen: 22 killed in strike near Sanaa", "dw", now), impact=22.0)
+    b = replace(news("b", "Airstrike kills 30 near Sanaa, Yemen", "hindu", now), impact=30.0)
+    assert Event.from_json(a.to_json()).impact == 22.0
+    assert "impact" not in news("c", "x", "dw", now).to_json()
+    merged = cluster_module.merge(a, b)
+    assert merged.impact == 30.0
+
+
+def test_earlier_news_is_rated_again_by_todays_rules(now) -> None:
+    wrong = news("w", "Man, 24, dead after incident", "dw", now, severity=Severity.HIGH)
+    missed = news("m", "Ebola deaths in DR Congo top 6,000", "dw", now)
+    run_module.rerated([wrong, missed])
+    assert (wrong.severity, wrong.impact) == (Severity.LOW, None)
+    assert (missed.severity, missed.impact) == (Severity.CRITICAL, 6000.0)

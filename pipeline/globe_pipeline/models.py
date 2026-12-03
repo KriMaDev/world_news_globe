@@ -67,6 +67,9 @@ class Event:
     #: are published (WHO outbreak reports: 14 days; Radar outages: their end). The page uses it
     #: only with "Ongoing events" ticked. None: only its publication time counts.
     until: datetime | None = None
+    #: How many people a report counts, in deaths or what weighs as much (severity.news_rating);
+    #: ranks events of the same level, most first. None when nothing is counted.
+    impact: float | None = None
 
     @property
     def active_until(self) -> datetime:
@@ -103,6 +106,8 @@ class Event:
         }
         if self.until is not None:
             data["until"] = iso(self.until)
+        if self.impact is not None:
+            data["impact"] = round(self.impact, 3)
         return data
 
     @classmethod
@@ -128,6 +133,7 @@ class Event:
             geo=Geo(**data["geo"]),
             location_method=data["location_method"],
             until=parse_iso(data["until"]) if data.get("until") else None,
+            impact=float(data["impact"]) if data.get("impact") is not None else None,
         )
 
 

@@ -55,9 +55,22 @@ EONET gives no severity, so each event type will have a fixed default level, lis
 
 Only the headline is read: it is what the reader sees, and the rule can be checked against it.
 
-1. **Deaths stated in the headline.** 1 or more → moderate, 10 or more → high, 100 or more → critical. Recognised forms:
-   - "at least 12 killed", "12 people dead", "30 die", "dozens of civilians killed", "kills 22", "death toll rises to 1,250";
-   - number words: one to twelve, "a dozen" (12), "dozens" (24), "scores" (40), "hundreds" (200), "thousands" (2,000).
+1. **Counts stated in the headline.** The highest level any of them reaches wins (deaths first on a tie):
+
+   | Counted in the headline                               | Moderate      | High           | Critical           |
+   | ----------------------------------------------------- | ------------- | -------------- | ------------------ |
+   | Deaths                                                | 1 or more     | 10 or more     | 100 or more        |
+   | People displaced, fleeing, left homeless or evacuated | 1,000 or more | 10,000 or more | 100,000 or more    |
+   | People injured, wounded or in hospital                | 10 or more    | 100 or more    | (never on its own) |
+
+   Recognised forms:
+   - deaths: "at least 12 killed", "12 people dead", "30 die", "dozens of civilians killed", "kills 22", "gunmen kill dozens", "death toll rises to 1,250", "toll passes 1,000", "Ebola deaths top 6,000";
+   - displaced: "700,000 displaced", "thousands of families flee", "20,000 left homeless", "displacing 200 people";
+   - injured: "dozens injured", "181 hospitalized", "wounds 60";
+   - number words: one to twelve, "a dozen" (12), "dozens" (24), "scores" (40), "hundreds" (200), "thousands" (2,000);
+   - a number is digits with or without thousands commas ("1,250"). An age set off by commas is not a count: "Man, 24, dead" reports one death, not 24 (owner's report, 3 Dec 2026: such headlines were rated high).
+   - "missing" is not counted: headlines use it for court cases and searches as often as for disasters ("dead or missing" counts as deaths).
+
 2. **A hazard term in the headline** gives moderate:
    - "state of emergency", "evacuat…", "martial law", "curfew";
    - "air strike"/"airstrike", "missile strike", "drone strike", "shelling", "invasion", "coup", "explosion", "hostage", "massacre";
@@ -65,6 +78,12 @@ Only the headline is read: it is what the reader sees, and the rule can be check
 3. **Otherwise** → low.
 
 When several outlets report the same story, the event takes the highest level any of their headlines gives.
+
+**Rated again at every run (since 1.16.0):** each run reads the last 14 days of news again by today's rules, from its headline, so a rule change reaches the whole timeline at once. A group of reports keeps only its first headline, so it takes that headline's level until another report joins it.
+
+### Order within a level (since 1.16.0)
+
+"Most severe first" (the Headlines panel, a group's list, which event leads a group) orders by level, then by the **number of people counted**, then newest first. The owner's rule (3 Dec 2026): 1,000 deaths six hours ago are more severe than 999 deaths an hour ago. The number is the event's `impact`: deaths, or what weighs as much by the thresholds above (1,000 displaced or 10 injured count as one death; the highest of the three). WHO reports count the deaths in WHO's summary. Earthquakes, GDACS alerts and outages count none, so within their level they follow the events with a count, newest first.
 
 The same news rules apply to every category, Sport included: a headline reporting deaths at a stadium is rated like any other.
 

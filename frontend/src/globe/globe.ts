@@ -51,6 +51,7 @@ import { CATEGORY_ICONS } from './category-icons';
 import { HAZARD_ICONS, iconIndex, iconSvg, type HazardIcon } from './hazard-icons';
 import { createAtmosphere } from './atmosphere';
 import { createDayNightMaterial, setSunDirection } from './daynight';
+import { CAP_RESOLUTION, nearPlane } from './depth';
 import { DetailLayer } from './detail';
 import { createLines, createWaterLines, parseLines } from './lines';
 import { PillarField, type ClearLook } from './markers';
@@ -584,6 +585,8 @@ export async function createGlobeApp(
     .polygonSideColor(() => '')
     .polygonStrokeColor(() => '')
     .polygonAltitude((d) => ((d as ShapeFeature).lake ? LAKE_ALTITUDE : COUNTRY_ALTITUDE))
+    // Small enough triangles that no country sags into the globe (./depth.ts).
+    .polygonCapCurvatureResolution(CAP_RESOLUTION)
     .polygonsTransitionDuration(0)
     .polygonLabel((d) => {
       const shape = d as ShapeFeature;
@@ -912,7 +915,16 @@ export async function createGlobeApp(
     }
   };
 
+  /** The near plane follows the zoom, so map shapes never flicker against the globe. */
+  const fitNearPlane = (altitude: number): void => {
+    const near = nearPlane(altitude);
+    if (Math.abs(near - camera.near) < near * 0.01) return;
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  };
+
   globe.onZoom((pov) => {
+    fitNearPlane(pov.altitude);
     updateDetail(pov);
     if (!viewTimer) viewTimer = window.setTimeout(followView, FOLLOW_VIEW_MS);
     options.onView?.(pov);
@@ -933,6 +945,7 @@ export async function createGlobeApp(
     altitude: startAltitude(),
   });
   globe.pointOfView(startView());
+  fitNearPlane(globe.pointOfView().altitude);
   regroupForAltitude(globe.pointOfView().altitude);
   options.onView?.(globe.pointOfView());
 

@@ -19,6 +19,7 @@ from globe_pipeline.severity import (
     casualties_in,
     earthquake_severity,
     gdacs_severity,
+    news_rating,
     news_severity,
 )
 
@@ -308,3 +309,72 @@ def test_cyber_section() -> None:
     assert category_basis(
         "Sample: test firm patches its systems", [], "https://example.org/cybersecurity/a-1"
     ) == {"cyber": "section:cybersecurity"}
+
+
+# ---------- News counts (owner's report, 3 Dec 2026: 10 deaths ranked above thousands) ----------
+
+
+@pytest.mark.parametrize(
+    "headline",
+    [
+        "Man, 24, dead after incident involving police",
+        "Man, 64, and woman, 69, dead after crash",
+        "Boy, 11, killed after being hit by car",
+        "Man, 87, who died after being hit by car named by police",
+    ],
+)
+def test_ages_are_not_death_counts(headline: str) -> None:
+    assert casualties_in(headline) is None
+    assert news_severity(headline)[0] == Severity.LOW
+
+
+@pytest.mark.parametrize(
+    ("headline", "deaths"),
+    [
+        ("Ebola deaths in DR Congo top 6,000: health authorities", 6000),
+        ("Niger governor campaigns as gunmen kill dozens", 24),
+        ("Fires, explosions kill 21 in the capital this year", 21),
+        ("Death toll passes 1,000 after quake", 1000),
+        ("Nepal death toll jumps to 5,366 in August flood", 5366),
+        ("Flood deaths rise to 300", 300),
+    ],
+)
+def test_more_ways_to_report_deaths(headline: str, deaths: int) -> None:
+    assert casualties_in(headline) == deaths
+
+
+@pytest.mark.parametrize(
+    ("headline", "expected"),
+    [
+        ("Nearly 800 displaced in one day", Severity.LOW),
+        ("Thousands of families flee into the neighbouring country", Severity.MODERATE),
+        ("Storm leaves 5 dead, nearly 20,000 displaced", Severity.HIGH),
+        ("Around 700,000 displaced by conflict in the south", Severity.CRITICAL),
+        ("9 injured in bus crash", Severity.LOW),
+        ("Dozens injured in protest", Severity.MODERATE),
+        ("Blast leaves 150 wounded", Severity.HIGH),
+        ("Thousands injured as quake strikes", Severity.HIGH),
+        ("Russian strike kills two, wounds 60", Severity.MODERATE),
+        ("Court traces 2,510 missing persons", Severity.LOW),
+    ],
+)
+def test_displaced_and_injured_count_too(headline: str, expected: Severity) -> None:
+    assert news_severity(headline)[0] == expected
+
+
+def test_reasons_name_what_was_counted() -> None:
+    assert news_severity("Around 700,000 displaced by conflict")[1] == (
+        "Headline reports 700,000 displaced"
+    )
+    assert news_severity("Dozens injured in protest")[1] == (
+        'Headline reports "Dozens" injured (counted as 24)'
+    )
+
+
+def test_impact_ranks_within_a_level() -> None:
+    assert news_rating("Death toll rises to 1,000")[2] == 1000
+    assert news_rating("999 dead after floods")[2] == 999
+    # 1,000 displaced or 10 injured weigh as one death.
+    assert news_rating("Around 700,000 displaced")[2] == 700
+    assert news_rating("11 killed, 181 hospitalized after poisoning")[2] == pytest.approx(18.1)
+    assert news_rating("Central bank holds interest rates")[2] is None

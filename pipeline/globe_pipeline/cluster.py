@@ -81,14 +81,16 @@ def same_story(a: Event, b: Event) -> bool:
 
 
 def merge(primary: Event, other: Event) -> Event:
-    """`primary` with `other`'s sources, categories, (if higher) severity and (if it has
-    none) disaster type added."""
+    """`primary` with `other`'s sources, categories, (if higher) severity and impact and (if
+    it has none) disaster type added."""
     urls = {source.url for source in primary.sources}
     primary.sources.extend(s for s in other.sources if s.url not in urls)
     primary.categories = sorted(set(primary.categories) | set(other.categories))
     primary.category_basis = {**other.category_basis, **primary.category_basis}
     if other.severity > primary.severity:
         primary.severity, primary.severity_reason = other.severity, other.severity_reason
+    if other.impact is not None and (primary.impact is None or other.impact > primary.impact):
+        primary.impact = other.impact
     primary.first_seen = min(primary.first_seen, other.first_seen)
     primary.hazard = primary.hazard or other.hazard
     return primary

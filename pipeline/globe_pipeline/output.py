@@ -120,8 +120,11 @@ def published_within(events: list[Event], now: datetime, window: timedelta) -> l
 
 
 def order(events: list[Event]) -> list[Event]:
-    """Most severe first, then newest."""
-    return sorted(events, key=lambda e: (-int(e.severity), -e.published.timestamp(), e.id))
+    """Most severe first, then the most people counted (impact), then newest."""
+    return sorted(
+        events,
+        key=lambda e: (-int(e.severity), -(e.impact or 0), -e.published.timestamp(), e.id),
+    )
 
 
 def _counts(events: list[Event]) -> dict[str, int]:

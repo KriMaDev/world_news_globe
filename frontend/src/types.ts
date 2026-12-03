@@ -118,6 +118,9 @@ export interface GlobeEvent {
    * are published (WHO outbreak reports: 14 days; outages: their end). Counted only with
    * "Ongoing events" ticked (`timed` in filters.ts); absent: only `published` counts. */
   until?: string;
+  /** How many people the report counts, in deaths or what weighs as much (1,000 displaced or
+   * 10 injured count as one; docs/severity.md). Ranks events of the same level, most first. */
+  impact?: number;
   /** How many different outlets or providers report it. */
   coverage?: number;
   geo?: EventGeo;

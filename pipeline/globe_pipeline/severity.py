@@ -112,23 +112,70 @@ NUMBER_WORDS = {
 }
 #: Words that give no exact count; the reason quotes them with the value they count as.
 VAGUE_NUMBERS = frozenset({"a dozen", "dozens", "scores", "hundreds", "thousands"})
-_NUMBER = r"(\d[\d,]*|" + "|".join(sorted(NUMBER_WORDS, key=len, reverse=True)) + r")"
-_CASUALTY_PATTERNS = (
+# A number is "1,250" (groups of three after commas) or plain digits, never "24," with the
+# comma that follows an age ("Man, 24, dead"): the comma must not be read as part of a count.
+_NUMBER = (
+    r"(\d{1,3}(?:,\d{3})+(?!\d)|\d+|" + "|".join(sorted(NUMBER_WORDS, key=len, reverse=True)) + r")"
+)
+_ABOUT = r"(?:at least\s+|more than\s+|over\s+|nearly\s+|almost\s+|some\s+|about\s+|around\s+)?"
+#: Up to two words between a count and what it counts ("12 people dead", "dozens of civilians").
+_BETWEEN = r"\s+(?:of\s+)?(?:\w+\s+){0,2}?"
+
+
+def _patterns(*sources: str) -> tuple[re.Pattern[str], ...]:
+    return tuple(re.compile(source, re.I) for source in sources)
+
+
+#: What a headline can count, the patterns that find it, and the levels its count gives.
+_DEATHS = _patterns(
     # "at least 12 killed", "12 people dead", "dozens of civilians killed", "30 die"
-    re.compile(
-        _NUMBER
-        + r"\s+(?:of\s+)?(?:\w+\s+){0,2}?(?:killed|dead|die[sd]?|deaths|feared dead|lives lost)\b",
-        re.I,
-    ),
-    # "kills 12", "killing at least 30 people"
-    re.compile(
-        r"\bkill(?:s|ing|ed)\s+(?:at least\s+|more than\s+|over\s+|nearly\s+)?" + _NUMBER, re.I
-    ),
-    # "death toll rises to 40", "toll climbs to 120"
-    re.compile(r"\btoll\s+(?:\w+\s+){0,2}?(?:to|at|of|reaches|hits)\s+" + _NUMBER, re.I),
+    _NUMBER + _BETWEEN + r"(?:killed|dead|die[sd]?|deaths|feared dead|lives lost)\b",
+    # "kills 12", "gunmen kill dozens", "killing at least 30 people"
+    r"\bkill(?:s|ing|ed)?\s+" + _ABOUT + _NUMBER,
+    # "death toll rises to 40", "toll climbs to 120", "toll passes 1,000"
+    r"\btoll\s+(?:\w+\s+){0,2}?(?:to|at|of|reaches|hits|tops|passes|exceeds|nears|surpasses)\s+"
+    + _ABOUT
+    + _NUMBER,
+    # "Ebola deaths in DR Congo top 6,000", "deaths rise to 300"
+    r"\bdeaths?\s+(?:\w+\s+){0,4}?(?:tops?|pass(?:es)?|exceeds?|surpass(?:es)?|reach(?:es)?|"
+    r"hits?|nears?|(?:rises?|climbs?|jumps?|soars?|grows?) to)\s+" + _ABOUT + _NUMBER,
+)
+_DISPLACED = _patterns(
+    # "700,000 displaced", "thousands of Congolese flee", "20,000 left homeless"
+    _NUMBER + _BETWEEN + r"(?:displaced|homeless|flee|fled|fleeing|evacuated|uprooted)\b",
+    # "displacing nearly 200 people", "forces out 5,000"
+    r"\b(?:displac(?:es|ed|ing)|uproot(?:s|ed|ing)|evacuat(?:es|ed|ing)|forc(?:es|ed|ing) out)\s+"
+    + _ABOUT
+    + _NUMBER,
+)
+_INJURED = _patterns(
+    # "dozens injured", "181 hospitalized"
+    _NUMBER + _BETWEEN + r"(?:injured|wounded|hurt|hospitali[sz]ed)\b",
+    # "wounds 60", "injures dozens"
+    r"\b(?:injur(?:es|ing)|wound(?:s|ing))\s+" + _ABOUT + _NUMBER,
 )
 
-#: Terms that signal a serious, ongoing situation without a casualty count: moderate.
+#: For each thing counted: its patterns, the levels its count reaches (highest first), its
+#: words in the reason, and how many of it weigh as much as one death when events of the same
+#: level are ranked (the ratio of its thresholds to those of deaths).
+_Measure = tuple[str, tuple[re.Pattern[str], ...], tuple[tuple[int, Severity], ...], int]
+_MEASURES: tuple[_Measure, ...] = (
+    (
+        "deaths",
+        _DEATHS,
+        ((100, Severity.CRITICAL), (10, Severity.HIGH), (1, Severity.MODERATE)),
+        1,
+    ),
+    (
+        "displaced",
+        _DISPLACED,
+        ((100_000, Severity.CRITICAL), (10_000, Severity.HIGH), (1_000, Severity.MODERATE)),
+        1_000,
+    ),
+    ("injured", _INJURED, ((100, Severity.HIGH), (10, Severity.MODERATE)), 10),
+)
+
+#: Terms that signal a serious, ongoing situation without a count: moderate.
 HAZARD_TERMS = (
     "state of emergency",
     "evacuat",
@@ -159,41 +206,66 @@ def _to_number(text: str) -> int:
     return int(word.replace(",", ""))
 
 
-def _casualty_matches(headline: str) -> list[tuple[int, str]]:
-    """Every death count in a headline, as (number, the headline's own words for it)."""
+def _counts(headline: str, patterns: tuple[re.Pattern[str], ...]) -> list[tuple[int, str]]:
+    """Every count the patterns find, as (number, the headline's own words for it)."""
     return [
         (_to_number(match.group(1)), match.group(1))
-        for pattern in _CASUALTY_PATTERNS
+        for pattern in patterns
         for match in pattern.finditer(headline)
     ]
 
 
 def casualties_in(headline: str) -> int | None:
     """The largest number of deaths a headline reports, or None."""
-    found = _casualty_matches(headline)
+    found = _counts(headline, _DEATHS)
     return max(number for number, _ in found) if found else None
 
 
-def news_severity(headline: str) -> Rated:
-    """Deaths reported in the headline: 1+ moderate, 10+ high, 100+ critical. Otherwise a
-    listed hazard term gives moderate, and anything else is low."""
-    found = _casualty_matches(headline)
-    if found:
-        deaths, words = max(found)
-        if deaths >= 100:
-            level = Severity.CRITICAL
-        elif deaths >= 10:
-            level = Severity.HIGH
-        else:
-            level = Severity.MODERATE
-        if words.lower() in VAGUE_NUMBERS:
-            return level, f'Headline reports "{words}" of deaths (counted as {deaths:,})'
-        return level, f"Headline reports {words.lower()} deaths"
+def _reason(measure: str, number: int, words: str) -> str:
+    if words.lower() in VAGUE_NUMBERS:
+        counted = "of deaths" if measure == "deaths" else measure
+        return f'Headline reports "{words}" {counted} (counted as {number:,})'
+    if measure == "deaths":
+        return f"Headline reports {words.lower()} deaths"
+    return f"Headline reports {words.lower()} {measure}"
+
+
+def news_rating(headline: str) -> tuple[Severity, str, float | None]:
+    """Level, reason and impact of a news headline.
+
+    Counts in the headline decide the level: deaths 1+ moderate, 10+ high, 100+ critical;
+    people displaced or fleeing 1,000+ moderate, 10,000+ high, 100,000+ critical; injured 10+
+    moderate, 100+ high. The highest wins (deaths first on a tie). Without a count, a listed
+    hazard term gives moderate, and anything else is low.
+
+    The impact ranks events of the same level ("most severe first"): the count in deaths, or
+    what weighs as much (1,000 displaced or 10 injured count as one death). None without a count.
+    """
+    best: tuple[Severity, str] | None = None
+    impact: float | None = None
+    for measure, patterns, levels, per_death in _MEASURES:
+        found = _counts(headline, patterns)
+        if not found:
+            continue
+        number, words = max(found)
+        weight = number / per_death
+        impact = weight if impact is None else max(impact, weight)
+        level = next((lvl for least, lvl in levels if number >= least), None)
+        if level is not None and (best is None or level > best[0]):
+            best = (level, _reason(measure, number, words))
+    if best is not None:
+        return best[0], best[1], impact
     lowered = headline.lower()
     for term in HAZARD_TERMS:
         if term in lowered:
-            return Severity.MODERATE, f'Headline mentions "{term.rstrip()}"'
-    return Severity.LOW, "No deaths or listed hazard terms in the headline"
+            return Severity.MODERATE, f'Headline mentions "{term.rstrip()}"', impact
+    return Severity.LOW, "No counted deaths, displaced, injured or listed hazard terms", impact
+
+
+def news_severity(headline: str) -> Rated:
+    """The level and reason of a news headline (see news_rating)."""
+    level, reason, _ = news_rating(headline)
+    return level, reason
 
 
 # ---------- WHO Disease Outbreak News ----------

@@ -67,6 +67,7 @@ function hasValidExtras(value: Record<string, unknown>): boolean {
     hazard,
     first_seen,
     until,
+    impact,
     coverage,
     geo,
     location_method,
@@ -80,6 +81,8 @@ function hasValidExtras(value: Record<string, unknown>): boolean {
     (first_seen === undefined ||
       (typeof first_seen === 'string' && !Number.isNaN(Date.parse(first_seen)))) &&
     (until === undefined || (typeof until === 'string' && !Number.isNaN(Date.parse(until)))) &&
+    (impact === undefined ||
+      (typeof impact === 'number' && Number.isFinite(impact) && impact >= 0)) &&
     (coverage === undefined || (Number.isInteger(coverage) && (coverage as number) >= 1)) &&
     (geo === undefined || isGeo(geo)) &&
     (location_method === undefined ||
@@ -123,10 +126,15 @@ export function parseEvents(input: unknown): GlobeEvent[] {
   return Array.isArray(input) ? input.filter(isGlobeEvent) : [];
 }
 
-/** Most severe first, then newest first. */
+/**
+ * Most severe first; within a level, the most people counted first (1,000 deaths six hours ago
+ * before 999 an hour ago: owner, 3 Dec 2026), then newest first.
+ */
 export function compareBySeverity(a: GlobeEvent, b: GlobeEvent): number {
   const bySeverity = SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity);
-  return bySeverity !== 0 ? bySeverity : Date.parse(b.published) - Date.parse(a.published);
+  if (bySeverity !== 0) return bySeverity;
+  const byImpact = (b.impact ?? 0) - (a.impact ?? 0);
+  return byImpact !== 0 ? byImpact : Date.parse(b.published) - Date.parse(a.published);
 }
 
 /** Newest first, then most severe first. */

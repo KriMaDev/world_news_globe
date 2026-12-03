@@ -4,6 +4,14 @@ Every release of World News Globe, newest first. The footer shows the version an
 
 Numbers are MAJOR.MINOR.PATCH: a new feature or a visible change raises the middle number, fixes, texts and maintenance the last. 1.0.0 is the first version with real events (milestone 3); 0.1.0 and 0.2.0 are milestones 1 and 2. Changes to tests, CI and notes alone are listed with the release they shipped in.
 
+## 1.16.0 · 2026-12-03
+
+- Severity reads headlines better. An age is no longer taken for a death count: "Man, 24, dead" was rated high as 24 deaths, and now counts as the single death it is. Counts the rules used to miss are read: "gunmen kill dozens", "toll passes 1,000", "Ebola deaths in DR Congo top 6,000" (rated low before, critical now).
+- People displaced or injured now count too. Displaced, fleeing or left homeless: 1,000 or more moderate, 10,000 or more high, 100,000 or more critical ("700,000 displaced" was low). Injured: 10 or more moderate, 100 or more high. The rules are on the About page and in `docs/severity.md`.
+- "Most severe first" now puts the event that counts the most people first within each level, whatever its time: 1,000 deaths six hours ago before 999 an hour ago. Before, events of the same level were ordered only by time.
+- The last 14 days of news are rated again by these rules at every update, so the whole timeline follows them from the first update on.
+- The Geography map no longer shows dark slivers or flickers inside large countries (seen on Russia, Sudan and Somalia). Country shapes are now cut into smaller pieces, so none dips under the globe's surface, and the globe keeps its depth precise at every zoom.
+
 ## 1.15.0 · 2026-11-24
 
 - The globe now opens on the Geography map, with each country coloured by its news. The News map is one click away, and links to it keep working with `view=news` in the address.

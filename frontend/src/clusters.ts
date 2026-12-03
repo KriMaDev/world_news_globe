@@ -48,10 +48,13 @@ export function angularDistance(lat1: number, lng1: number, lat2: number, lng2: 
   return (2 * Math.asin(Math.min(1, Math.sqrt(a)))) / RAD;
 }
 
-/** Most severe first, then newest, then by id (so grouping never depends on input order). */
+/** Most severe first, then the most people counted, then newest, then by id (so grouping
+ * never depends on input order). */
 export function leadOrder(a: GlobeEvent, b: GlobeEvent): number {
   const bySeverity = SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity);
   if (bySeverity !== 0) return bySeverity;
+  const byImpact = (b.impact ?? 0) - (a.impact ?? 0);
+  if (byImpact !== 0) return byImpact;
   const byTime = Date.parse(b.published) - Date.parse(a.published);
   return byTime !== 0 ? byTime : a.id.localeCompare(b.id);
 }

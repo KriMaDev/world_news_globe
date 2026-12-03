@@ -26,7 +26,7 @@ from ..http import FetchError, get
 from ..models import Event, Geo, Source
 from ..normalize import clean_text
 from ..outlets import clean_headline, is_sport_page, outlet_for_url
-from ..severity import news_severity
+from ..severity import news_rating
 
 LOG = logging.getLogger("globe_pipeline")
 
@@ -238,7 +238,7 @@ def parse_rows(text: str, gazetteer: Gazetteer, now: datetime) -> tuple[list[Eve
             continue
         mention, country_only = chosen
         geo = geo_for(mention, gazetteer, country_only)
-        severity, reason = news_severity(title)
+        severity, reason, impact = news_rating(title)
         event_id = "gdelt:" + hashlib.sha1(url.encode()).hexdigest()[:16]
         published = parse_stamp(f[COL_DATE])
         events[event_id] = Event(
@@ -249,6 +249,7 @@ def parse_rows(text: str, gazetteer: Gazetteer, now: datetime) -> tuple[list[Eve
             lng=mention.lng,
             severity=severity,
             severity_reason=reason,
+            impact=impact,
             categories=categories,
             category_basis=basis,
             kind="news",

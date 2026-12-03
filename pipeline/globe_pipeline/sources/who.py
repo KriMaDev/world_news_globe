@@ -26,7 +26,7 @@ from ..geocode import Gazetteer, label_points
 from ..http import get_json
 from ..models import Event, Source, parse_iso
 from ..normalize import clean_text
-from ..severity import who_severity
+from ..severity import casualties_in, who_severity
 
 ID = "who"
 NAME = "WHO Disease Outbreak News"
@@ -127,6 +127,7 @@ def parse(
             unplaced += 1
             continue
         severity, reason = who_severity(title, report["summary"])
+        deaths = casualties_in(report["summary"])
         for iso2 in codes:
             lat, lng = points[iso2]
             geo = gazetteer.geo_for_country(iso2, "country")
@@ -139,6 +140,7 @@ def parse(
                     lng=lng,
                     severity=severity,
                     severity_reason=reason,
+                    impact=float(deaths) if deaths else None,
                     categories=["health"],
                     kind="data-feed",
                     feed=ID,

@@ -121,6 +121,40 @@ describe('compareBySeverity', () => {
       'c',
     ]);
   });
+  it('within a level, puts the most people counted first, whatever the time', () => {
+    // Owner, 3 Dec 2026: 1,000 deaths six hours ago are more severe than 999 an hour ago.
+    const thousand = {
+      ...valid,
+      id: 'thousand',
+      severity: 'critical' as const,
+      impact: 1000,
+      published: '2026-11-07T00:00:00Z',
+    };
+    const fewer = {
+      ...valid,
+      id: 'fewer',
+      severity: 'critical' as const,
+      impact: 999,
+      published: '2026-11-07T05:00:00Z',
+    };
+    const uncounted = {
+      ...valid,
+      id: 'uncounted',
+      severity: 'critical' as const,
+      published: '2026-11-07T06:00:00Z',
+    };
+    expect([uncounted, fewer, thousand].sort(compareBySeverity).map((e) => e.id)).toEqual([
+      'thousand',
+      'fewer',
+      'uncounted',
+    ]);
+  });
+
+  it('accepts a count and drops a malformed one', () => {
+    expect(isGlobeEvent({ ...valid, impact: 12.5 })).toBe(true);
+    expect(isGlobeEvent({ ...valid, impact: -1 })).toBe(false);
+    expect(isGlobeEvent({ ...valid, impact: '12' })).toBe(false);
+  });
 });
 
 describe('sample data', () => {

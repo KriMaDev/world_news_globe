@@ -1,6 +1,13 @@
 /** The Headlines panel, including when data is old, missing or failing. Made-up events only. */
 import { expect, test, type Page } from '@playwright/test';
-import { ago, feedsDocument, knownWorld, openGlobe, watchProblems } from './fixtures';
+import {
+  ago,
+  feedsDocument,
+  knownWorld,
+  openGlobe,
+  syntheticEvent,
+  watchProblems,
+} from './fixtures';
 
 const rows = (page: Page) => page.locator('#news-panel [data-event-id]');
 const panel = (page: Page) => page.locator('#news-panel');
@@ -33,6 +40,27 @@ test('most severe comes first, and it can sort by newest', async ({ page }) => {
     .evaluateAll((all) => all.map((t) => Date.parse((t as HTMLTimeElement).dateTime)));
   expect(times.length).toBe(7);
   expect(times.every((time, i) => i === 0 || times[i - 1] >= time)).toBe(true);
+});
+
+test('within a level, the most people counted comes first, whatever its time', async ({ page }) => {
+  // Owner, 3 Dec 2026: 1,000 deaths six hours ago are more severe than 999 an hour ago.
+  const critical = (id: string, minutes: number, impact?: number) =>
+    syntheticEvent(id, 10 + minutes / 60, 20, {
+      severity: 'critical',
+      published: ago(minutes),
+      ...(impact === undefined ? {} : { impact }),
+    });
+  const events = [
+    critical('uncounted', 5),
+    critical('fewer', 60, 999),
+    critical('thousand', 360, 1000),
+    syntheticEvent('high', 0, 0, { severity: 'high', published: ago(1), impact: 5000 }),
+  ];
+  await openGlobe(page, '/?list=1&view=news', { events });
+  const order = await rows(page).evaluateAll((all) =>
+    all.map((row) => row.getAttribute('data-event-id')),
+  );
+  expect(order).toEqual(['thousand', 'fewer', 'uncounted', 'high']);
 });
 
 test('a row opens its card, and Back returns to the same row', async ({ page }) => {

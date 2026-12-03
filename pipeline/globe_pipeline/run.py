@@ -28,6 +28,7 @@ from .models import Event, iso
 from .outlets import MAX_EVENTS_PER_OUTLET, MAX_SPORT_EVENTS_PER_OUTLET
 from .output import FeedStatus, Previous, day_of, load_previous, within_window, write
 from .pages import write_pages
+from .severity import news_rating
 from .sources import gdacs, gdelt, radar, usgs, who
 
 LOG = logging.getLogger("globe_pipeline")
@@ -86,6 +87,16 @@ def with_older(fresh: list[Event], previous: list[Event]) -> list[Event]:
     return fresh + [event for event in previous if event.id not in ids]
 
 
+def rerated(events: list[Event]) -> list[Event]:
+    """Earlier news rated again by today's rules, from its headline, so a rule change reaches
+    the whole 14-day timeline at the next run. A group of reports keeps only its first headline,
+    so it takes that headline's level until another report joins it again."""
+    for event in events:
+        if event.kind == "news":
+            event.severity, event.severity_reason, event.impact = news_rating(event.title)
+    return events
+
+
 def balance_outlets(
     events: list[Event],
     limit: int = MAX_EVENTS_PER_OUTLET,
@@ -131,7 +142,7 @@ def run(
     gazetteer = Gazetteer.load()
     previous = load_previous(previous_location)
     by_feed: dict[str, list[Event]] = {}
-    for event in previous.events:
+    for event in rerated(previous.events):
         by_feed.setdefault(event.feed, []).append(event)
 
     statuses = []
