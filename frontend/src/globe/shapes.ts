@@ -14,6 +14,8 @@ import {
   type Matrix4,
   type Object3D,
 } from 'three';
+import { capGeometry, type LngLat } from './cap';
+import { CAP_RESOLUTION } from './depth';
 
 /** In globe units (the globe's radius is 100): about 0.15° across the surface. */
 const TINY_SHAPE_RADIUS = 0.25;
@@ -111,7 +113,9 @@ export class ShapeLayer {
     this.mesh.renderOrder = -0.5;
   }
 
-  /** Takes over drawing from globe.gl's objects, which are hidden and stop being recalculated. */
+  /** Takes over drawing from globe.gl's objects, which are hidden and stop being recalculated.
+   * Each object first gets triangles that follow its outline exactly (./cap.ts), used for the
+   * drawing and for taps alike. */
   adopt(groups: Object3D[], colorOf: (shape: unknown) => Rgba): void {
     const root = groups[0]?.parent;
     if (!root) return;
@@ -122,6 +126,17 @@ export class ShapeLayer {
     const parts: ShapePart[] = [];
     for (const group of groups) {
       const mesh = group.children[0] as Mesh;
+      const coords = (group as unknown as { __data?: { coords?: LngLat[][] } }).__data?.coords;
+      if (coords && mesh.geometry) {
+        const exact = capGeometry(coords, CAP_RESOLUTION);
+        // globe.gl compares these to decide whether to build its own geometry again.
+        type WithParameters = BufferGeometry & { parameters?: unknown };
+        (exact as WithParameters).parameters = (mesh.geometry as WithParameters).parameters;
+        // Only the top: no sides, as asked of globe.gl (one material group).
+        exact.addGroup(0, exact.index?.count ?? 0, 0);
+        mesh.geometry.dispose();
+        mesh.geometry = exact;
+      }
       const position = mesh.geometry?.attributes.position;
       if (!position) continue;
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();

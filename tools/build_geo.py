@@ -73,7 +73,43 @@ def _distance_to_segment(p: list[float], a: list[float], b: list[float]) -> floa
     return ((px - cx) ** 2 + (py - cy) ** 2) ** 0.5
 
 
+def _crosses_itself(points: list[list[float]]) -> bool:
+    """Whether a line (or a ring, when it ends where it starts) crosses itself, as stored:
+    rounded to 0.01°. Segments that only touch don't count."""
+    pts = [(round(x, 2), round(y, 2)) for x, y in points]
+    closed = len(pts) > 3 and pts[0] == pts[-1]
+    count = len(pts) - 1
+    order = sorted(range(count), key=lambda i: min(pts[i][0], pts[i + 1][0]))
+
+    def side(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    for n, i in enumerate(order):
+        a, b = pts[i], pts[i + 1]
+        right = max(a[0], b[0])
+        for j in order[n + 1 :]:
+            c, d = pts[j], pts[j + 1]
+            if min(c[0], d[0]) > right:
+                break
+            if abs(i - j) == 1 or (closed and {i, j} == {0, count - 1}):
+                continue
+            if side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0:
+                return True
+    return False
+
+
 def simplify(points: list[list[float]], tolerance: float) -> list[list[float]]:
+    """Ramer-Douglas-Peucker, but never so far that the line crosses itself: a crossed outline
+    covers some ground twice (Lake Ontario's Bay of Quinte, a spot on Great Britain). Then it is
+    simplified again with half the tolerance."""
+    result = _simplify(points, tolerance)
+    while tolerance > 0.001 and _crosses_itself(result):
+        tolerance /= 2
+        result = _simplify(points, tolerance)
+    return result
+
+
+def _simplify(points: list[list[float]], tolerance: float) -> list[list[float]]:
     """Ramer-Douglas-Peucker, iterative (long coastlines would overflow recursion)."""
     if len(points) < 3:
         return points

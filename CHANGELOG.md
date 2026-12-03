@@ -11,6 +11,7 @@ Numbers are MAJOR.MINOR.PATCH: a new feature or a visible change raises the midd
 - "Most severe first" now puts the event that counts the most people first within each level, whatever its time: 1,000 deaths six hours ago before 999 an hour ago. Before, events of the same level were ordered only by time.
 - The last 14 days of news are rated again by these rules at every update, so the whole timeline follows them from the first update on.
 - The Geography map no longer shows dark slivers or flickers inside large countries (seen on Russia, Sudan and Somalia). Country shapes are now cut into smaller pieces, so none dips under the globe's surface, and the globe keeps its depth precise at every zoom.
+- Country colours now stop exactly at their borders. Long straight borders showed a sawtooth of missing and overhanging triangles (the US and Canada along 49°N, Egypt and Sudan, Western Sahara and Mauritania); the shapes are now cut along their own outlines, and long straight border lines follow the ground instead of cutting under it. Lake Ontario and a spot on Great Britain no longer have an outline that crosses itself.
 
 ## 1.15.0 · 2026-11-24
 

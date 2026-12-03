@@ -12,6 +12,8 @@ import {
   ShaderMaterial,
   type Vector3,
 } from 'three';
+import { densify, type LngLat } from './cap';
+import { CAP_RESOLUTION } from './depth';
 
 export interface GeoLines {
   coastlines: number[][][];
@@ -66,9 +68,13 @@ const fragmentShader = /* glsl */ `
 `;
 
 function segments(
-  lines: number[][][],
+  source: number[][][],
   coords: (lat: number, lng: number) => { x: number; y: number; z: number },
 ): Float32Array {
+  // Long straight runs (the US-Canada border is one 27° line) get points along their
+  // longitude/latitude path, as the country colours do (./cap.ts): a single straight chord
+  // would cut under the globe, and the colours would not meet it.
+  const lines = source.map((line) => densify(line as unknown as LngLat[], CAP_RESOLUTION));
   let count = 0;
   for (const line of lines) count += Math.max(0, line.length - 1);
   const positions = new Float32Array(count * 6);

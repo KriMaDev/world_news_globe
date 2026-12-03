@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import countriesText from '../../public/geo/countries.json?raw';
+import { capGeometry, type LngLat } from './cap';
 import { CAP_RESOLUTION, nearPlane } from './depth';
 
 /** Country shapes sit this far above the globe (globe.ts COUNTRY_ALTITUDE, in globe radii). */
@@ -9,14 +10,11 @@ const MIN_CLEARANCE = 0.15;
 
 interface Country {
   name: string;
-  polygons: number[][][][];
+  polygons: LngLat[][][];
 }
 
-/** The lowest point of each triangle globe.gl makes for a country, above the globe surface. */
-async function lowestPoints(): Promise<{ name: string; clearance: number }[]> {
-  // The library looks for a global THREE on `window` first; the test runs in Node.
-  vi.stubGlobal('window', {});
-  const { default: ConicPolygonGeometry } = await import('three-conic-polygon-geometry');
+/** The lowest point of each country's triangles (./cap.ts), above the globe surface. */
+function lowestPoints(): { name: string; clearance: number }[] {
   const countries = JSON.parse(countriesText) as Country[];
   const samples = [
     [1 / 3, 1 / 3],
@@ -27,15 +25,7 @@ async function lowestPoints(): Promise<{ name: string; clearance: number }[]> {
   return countries.map(({ name, polygons }) => {
     let lowest = Infinity;
     for (const polygon of polygons) {
-      const geometry = new ConicPolygonGeometry(
-        polygon,
-        0,
-        100,
-        false,
-        true,
-        false,
-        CAP_RESOLUTION,
-      );
+      const geometry = capGeometry(polygon, CAP_RESOLUTION);
       const p = geometry.attributes.position.array;
       const index = geometry.index?.array;
       const count = index ? index.length : p.length / 3;
@@ -56,8 +46,8 @@ async function lowestPoints(): Promise<{ name: string; clearance: number }[]> {
 }
 
 describe('map shapes stay above the globe', () => {
-  it('no country sags into the globe surface, however large (Russia, Sudan, Somalia)', async () => {
-    const low = (await lowestPoints()).filter((c) => c.clearance < MIN_CLEARANCE);
+  it('no country sags into the globe surface, however large (Russia, Sudan, Somalia)', () => {
+    const low = lowestPoints().filter((c) => c.clearance < MIN_CLEARANCE);
     expect(low).toEqual([]);
   }, 60_000);
 });

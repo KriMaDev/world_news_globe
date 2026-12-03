@@ -51,7 +51,7 @@ import { CATEGORY_ICONS } from './category-icons';
 import { HAZARD_ICONS, iconIndex, iconSvg, type HazardIcon } from './hazard-icons';
 import { createAtmosphere } from './atmosphere';
 import { createDayNightMaterial, setSunDirection } from './daynight';
-import { CAP_RESOLUTION, nearPlane } from './depth';
+import { nearPlane } from './depth';
 import { DetailLayer } from './detail';
 import { createLines, createWaterLines, parseLines } from './lines';
 import { PillarField, type ClearLook } from './markers';
@@ -585,8 +585,9 @@ export async function createGlobeApp(
     .polygonSideColor(() => '')
     .polygonStrokeColor(() => '')
     .polygonAltitude((d) => ((d as ShapeFeature).lake ? LAKE_ALTITUDE : COUNTRY_ALTITUDE))
-    // Small enough triangles that no country sags into the globe (./depth.ts).
-    .polygonCapCurvatureResolution(CAP_RESOLUTION)
+    // globe.gl's own cut is replaced by an exact one when the shapes are adopted (./cap.ts,
+    // ./shapes.ts); its coarsest is the quickest to build meanwhile.
+    .polygonCapCurvatureResolution(180)
     .polygonsTransitionDuration(0)
     .polygonLabel((d) => {
       const shape = d as ShapeFeature;
