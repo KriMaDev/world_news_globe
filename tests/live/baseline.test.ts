@@ -1,7 +1,7 @@
 /**
- * The live site from outside, against the standards shared by krimadev.com, Star Teller and World
- * News Globe. Read-only. The same file in all three repositories (tests/baseline.config.json says
- * which site): change it here and copy it to the other two.
+ * The live site from outside, against the standards shared by krimadev.com, Star Teller, World
+ * News Globe and Weather Consensus. Read-only. The same file in all four repositories
+ * (tests/baseline.config.json says which site): change it here and copy it to the other three.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

@@ -1,7 +1,7 @@
 /**
- * The standards shared by krimadev.com, Star Teller and World News Globe. This file is the same
- * in all three repositories (what differs is in tests/baseline.config.json): to raise a version or
- * change a rule, change it here and copy the file to the other two.
+ * The standards shared by krimadev.com, Star Teller, World News Globe and Weather Consensus. This
+ * file is the same in all four repositories (what differs is in tests/baseline.config.json): to
+ * raise a version or change a rule, change it here and copy the file to the other three.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -23,18 +23,18 @@ const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8')) as Rec
 
 /** One version of each shared tool. Every package.json that names one must use exactly this. */
 const versions: Record<string, string> = {
-  '@playwright/test': '1.64.1',
-  '@types/node': '26.6.6',
-  eslint: '10.13.0',
-  prettier: '3.9.10',
+  '@playwright/test': '1.65.1',
+  '@types/node': '26.6.11',
+  eslint: '10.16.0',
+  prettier: '3.10.1',
   typescript: '6.0.3',
-  'typescript-eslint': '8.72.1',
-  vitest: '5.0.5',
-  wrangler: '4.156.1',
+  'typescript-eslint': '8.74.0',
+  vitest: '5.1.2',
+  wrangler: '4.168.0',
 };
 const requiredEverywhere = ['eslint', 'prettier', 'typescript', 'vitest', 'wrangler'];
 
-/** Crawlers that collect training data: kept out of all three sites. */
+/** Crawlers that collect training data: kept out of all four sites. */
 const trainingCrawlers = [
   'GPTBot',
   'ClaudeBot',
@@ -55,7 +55,7 @@ const trainingCrawlers = [
   'Timpibot',
   'ImagesiftBot',
 ];
-/** Search engines and AI search or answer crawlers: welcome on all three (GEO). */
+/** Search engines and AI search or answer crawlers: welcome on all four (GEO). */
 const answerCrawlers = [
   'Googlebot',
   'Bingbot',
