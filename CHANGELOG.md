@@ -4,6 +4,11 @@ Every release of World News Globe, newest first. The footer shows the version an
 
 Numbers are MAJOR.MINOR.PATCH: a new feature or a visible change raises the middle number, fixes, texts and maintenance the last. 1.0.0 is the first version with real events (milestone 3); 0.1.0 and 0.2.0 are milestones 1 and 2. Changes to tests, CI and notes alone are listed with the release they shipped in.
 
+## 1.16.2 · 2026-12-19
+
+- Maintenance: Vite 8.4.1, which builds the page.
+- Development tools: wrangler 4.171.0, Prettier 3.10.2, Playwright 1.65.2; minimatch 11.0.10 (a low security advisory in a development tool).
+
 ## 1.16.1 · 2026-12-11
 
 - Maintenance: three.js 0.187.0, which draws the globe, and Vite 8.3.8.

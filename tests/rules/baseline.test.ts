@@ -23,14 +23,14 @@ const readJson = (file: string) => JSON.parse(readFileSync(file, 'utf8')) as Rec
 
 /** One version of each shared tool. Every package.json that names one must use exactly this. */
 const versions: Record<string, string> = {
-  '@playwright/test': '1.65.1',
+  '@playwright/test': '1.65.2',
   '@types/node': '26.6.11',
   eslint: '10.16.0',
-  prettier: '3.10.1',
+  prettier: '3.10.2',
   typescript: '6.0.3',
   'typescript-eslint': '8.74.0',
   vitest: '5.1.2',
-  wrangler: '4.168.0',
+  wrangler: '4.171.0',
 };
 const requiredEverywhere = ['eslint', 'prettier', 'typescript', 'vitest', 'wrangler'];
 
